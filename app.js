@@ -772,7 +772,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.11.2</p>
+      <p class="foot">Cerveau · v2.11.3</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -1900,7 +1900,7 @@ async function openLogin(blob) {
       const all = d64(blob), key = await loginKey($('#lgI', pan).value, $('#lgP', pan).value, all.slice(0, 16));
       const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28))));
       const changed = d.o !== cfg.owner || d.r !== cfg.repo || (d.d || '') !== cfg.root;
-      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: await fetchAcces() || '' }); saveCfg(); freshLogin = true;
+      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: blob }); saveCfg(); freshLogin = true;
       if (changed) { notes = {}; Object.assign(meta, { head: null, tree: null, treeSha: null, last: 0, deleted: {}, seeded: false }); persist(); }
       const g = read('gardees'); if (g) { Object.assign(notes, g); localStorage.removeItem(P + 'gardees'); persist(); }
       if (location.hash) history.replaceState(null, '', location.pathname); vibrate(); toast('Connecté ✓');
@@ -2121,8 +2121,10 @@ else if (!ghReady()) fetchAcces().then(async b => {
   while (document.querySelector('.splash')) await new Promise(r => setTimeout(r, 150));
   if (b && !ghReady() && (!ov || ov.hidden)) openLogin(b);
 });
-else fetchAcces().then(b => {
-  if (!b) return; // hors ligne : on ne déconnecte pas
+// Lu par l'API (le site met une minute à se mettre à jour : sinon cet appareil se déconnecterait juste après « Déconnecter les autres »)
+else fetch(`https://api.github.com/repos/${APP_REPO}/contents/${ACCES}?t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' }, cache: 'no-store' })
+  .then(async r => r.ok ? JSON.parse(atob((await r.json()).content.replace(/\s/g, ''))).data : null).catch(() => null).then(b => {
+  if (!b) return; // hors ligne (ou jeton refusé : la synchro s'en charge) : on ne déconnecte pas ici
   // shortcut: un appareil connecté avant la v2.11.0 adopte le login actuel, déconnecté seulement au prochain changement
   if (!cfg.acces) { cfg.acces = b; saveCfg(); } else if (b !== cfg.acces) lockOut('Déconnecté depuis un autre appareil : reconnecte-toi.');
 });
