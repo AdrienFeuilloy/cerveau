@@ -60,6 +60,15 @@ const cfg = Object.assign({ owner: 'AdrienFeuilloy', repo: 'phant-studio-data', 
 // Connexion propre à Cerveau : rien n'est lu ni écrit dans le stockage des autres applis du même domaine.
 const saveCfg = () => write('config', cfg);
 const ghReady = () => !!(cfg.owner && cfg.repo && cfg.token);
+/* Accès retiré (jeton refusé, ou login changé depuis un autre appareil) : on efface de cet appareil
+   le jeton, les clés et les notes déjà sur GitHub. Seules les notes pas encore envoyées restent. */
+function lockOut(why) {
+  for (const p of Object.keys(notes)) if (!notes[p].dirty) delete notes[p];
+  Object.assign(meta, { head: null, tree: null, treeSha: null, files: {} }); persist();
+  for (const k of ['token', 'calKey', 'aiKey', 'acces']) delete cfg[k]; saveCfg();
+  try { localStorage.removeItem(P + 'chat'); sessionStorage.clear(); sessionStorage.setItem(P + 'out', why); } catch { }
+  location.replace(location.pathname);
+}
 function applyTheme() {
   const dark = cfg.theme === 'dark' || (cfg.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -363,7 +372,7 @@ async function sync() {
     if (meta.dirty) again = true;
     if (conflicts.length) toast(`« ${conflicts[0]} » a changé sur deux appareils : les deux versions sont gardées.`);
     render();
-  } catch (e) { console.error(e); persist(); paint('err', e.message); toast('Synchro GitHub : ' + e.message); render(); }
+  } catch (e) { if (e.status === 401) return lockOut('Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.'); console.error(e); persist(); paint('err', e.message); toast('Synchro GitHub : ' + e.message); render(); }
   finally { busy = false; if (again) { again = false; schedule(400); } }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (meta.dirty) { clearTimeout(timer); sync(); } });
@@ -759,7 +768,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.10.0</p>
+      <p class="foot">Cerveau · v2.11.0</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -1144,7 +1153,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && net && (!ov || ov.h
 
 /* ---------- Clics communs ---------- */
 const WORK_MSG = 'Traite mes demandes du Cerveau : les notes et les fils « à traiter », puis passe-les à « fait ».';
-const ACTS = { chat: () => chat(), reseau: () => openNet(), settings: () => settings(), search: () => search(), journal: () => journal(), review: () => review(), newproj: () => newProject(), oldproj: () => oldProjects(), calguide: () => calGuide(), recap: () => recapDay(), loginlink: () => loginLinkSheet(), loginsetup: () => loginSetupSheet(), login: () => startLogin(), calhide: () => { UI.noCal = true; saveUI(); render(); }, calkey: () => settings('cal'), work: () => { if (!cfg.work) return settings('work'); navigator.clipboard?.writeText(WORK_MSG).then(() => toast('Message copié : colle-le et envoie'), () => {}); open(cfg.work, '_blank', 'noopener'); }, newnote: () => editNote(null), sync: () => ghReady() ? sync() : settings(), triall: () => { const b = buildIndex().box[0]; if (b) classify(b.path, true); } };
+const ACTS = { chat: () => chat(), reseau: () => openNet(), settings: () => settings(), search: () => search(), journal: () => journal(), review: () => review(), newproj: () => newProject(), oldproj: () => oldProjects(), calguide: () => calGuide(), recap: () => recapDay(), loginlink: () => loginLinkSheet(), loginsetup: () => loginSetupSheet(), logoutall: () => loginSetupSheet(true), login: () => startLogin(), calhide: () => { UI.noCal = true; saveUI(); render(); }, calkey: () => settings('cal'), work: () => { if (!cfg.work) return settings('work'); navigator.clipboard?.writeText(WORK_MSG).then(() => toast('Message copié : colle-le et envoie'), () => {}); open(cfg.work, '_blank', 'noopener'); }, newnote: () => editNote(null), sync: () => ghReady() ? sync() : settings(), triall: () => { const b = buildIndex().box[0]; if (b) classify(b.path, true); } };
 document.addEventListener('click', e => {
   const xi = e.target.closest('[data-ximg]'); if (xi) { e.preventDefault(); const im = Object.assign(document.createElement('img'), { className: 'att', src: xi.dataset.ximg, alt: xi.dataset.alt, referrerPolicy: 'no-referrer' }); im.onclick = () => window.open(im.src, '_blank', 'noopener'); return xi.replaceWith(im); }
   const wl = e.target.closest('[data-wl]'); if (wl) { e.preventDefault(); return openWiki(wl.dataset.wl); }
@@ -1887,16 +1896,16 @@ async function openLogin(blob) {
       const all = d64(blob), key = await loginKey($('#lgI', pan).value, $('#lgP', pan).value, all.slice(0, 16));
       const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28))));
       const changed = d.o !== cfg.owner || d.r !== cfg.repo || (d.d || '') !== cfg.root;
-      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}) }); saveCfg();
+      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: await fetchAcces() || '' }); saveCfg();
       if (changed) { notes = {}; Object.assign(meta, { head: null, tree: null, treeSha: null, last: 0, deleted: {}, seeded: false }); persist(); }
       if (location.hash) history.replaceState(null, '', location.pathname); vibrate(); toast('Connecté ✓');
       closeLayer(() => { render(); sync(); });
     } catch { m.textContent = '✗ Identifiant ou mot de passe incorrect'; btn.disabled = false; }
   };
 }
-function loginSetupSheet() {
+function loginSetupSheet(all) {
   if (!cfg.token) return toast('Relie d’abord ton dépôt dans les réglages');
-  const pan = layer('Activer le login', `<p class="hint" style="margin-top:0">Choisis un identifiant et un mot de passe <b>propres à Cerveau</b> (pas ceux de GitHub). Sur un nouvel appareil, il suffira d’ouvrir Cerveau et de les saisir.</p>
+  const pan = layer(all ? 'Déconnecter les autres appareils' : 'Activer le login', `${all ? '<p class="lead" style="margin-top:0">Tous les autres appareils seront déconnectés et effacés. Cet appareil reste connecté. Retape ton identifiant et ton mot de passe (ou choisis-en de nouveaux).</p>' : ''}<p class="hint" style="margin-top:0">Choisis un identifiant et un mot de passe <b>propres à Cerveau</b> (pas ceux de GitHub). Sur un nouvel appareil, il suffira d’ouvrir Cerveau et de les saisir.</p>
     <div class="fld"><label for="laI">Identifiant</label><input id="laI" autocomplete="username" autocapitalize="off" placeholder="ex. adrien"></div>
     <div class="fld"><label for="laP">Mot de passe (12 caractères ou plus)</label><input id="laP" type="password" autocomplete="new-password"></div>
     <div class="fld"><label for="laP2">Confirmer le mot de passe</label><input id="laP2" type="password" autocomplete="new-password"></div>
@@ -1910,9 +1919,10 @@ function loginSetupSheet() {
     if (pw !== $('#laP2', pan).value) return toast('Les deux mots de passe ne correspondent pas');
     btn.disabled = true; m.textContent = 'Chiffrement…';
     try {
-      await publishAcces(await makeLoginBlob(id, pw, $('#laC', pan).checked));
+      const blob = await makeLoginBlob(id, pw, $('#laC', pan).checked);
+      await publishAcces(blob); cfg.acces = blob; saveCfg();
       vibrate(); toast('Login activé ✓');
-      m.innerHTML = '✓ Activé. Sur un nouvel appareil, ouvre <b>adrienfeuilloy.github.io/cerveau</b> et connecte-toi (disponible d’ici une minute).';
+      m.innerHTML = '✓ Activé. Les autres appareils seront déconnectés à leur prochaine ouverture (d’ici une minute). Pour les reconnecter, ouvre <b>adrienfeuilloy.github.io/cerveau</b> et saisis ces identifiant et mot de passe.';
     } catch (e) {
       btn.disabled = false;
       m.innerHTML = e.status === 403 || e.status === 404
@@ -1976,7 +1986,7 @@ function settings(focus) {
     <p class="hint" id="sMsg">Le jeton reste sur cet appareil. Tes notes sont de simples fichiers Markdown : tu peux aussi les ouvrir sur GitHub ou dans Obsidian.</p>
     <div class="btns"><button class="btn line" id="sTest">Tester</button><button class="btn" id="sOk">Enregistrer</button></div>
     <span class="sub" style="margin-top:22px">Avancé</span>
-    <div class="btns" style="margin-top:4px"><button class="btn line" id="sReload">Tout recharger depuis GitHub</button><button class="btn bad" id="sOut">Se déconnecter de cet appareil</button></div>`);
+    <div class="btns" style="margin-top:4px"><button class="btn line" id="sReload">Tout recharger depuis GitHub</button><button class="btn bad" id="sOut">Se déconnecter de cet appareil</button><button type="button" class="btn bad line" data-act="logoutall">Déconnecter tous les autres appareils</button></div>`);
   const getTh = chipGroup(pan, 'sTh');
   $('#sPush', pan).onclick = () => enablePush(t => { $('#sMsg', pan).textContent = t; toast(t); });
   $('#sKeys', pan).onclick = () => makePushKeys($('#sKeyBox', pan)).catch(e => toast('✗ ' + e.message));
@@ -2106,4 +2116,10 @@ else if (!ghReady()) fetchAcces().then(async b => {
   while (document.querySelector('.splash')) await new Promise(r => setTimeout(r, 150));
   if (b && !ghReady() && (!ov || ov.hidden)) openLogin(b);
 });
+else fetchAcces().then(b => {
+  if (!b) return; // hors ligne : on ne déconnecte pas
+  // shortcut: un appareil connecté avant la v2.11.0 adopte le login actuel, déconnecté seulement au prochain changement
+  if (!cfg.acces) { cfg.acces = b; saveCfg(); } else if (b !== cfg.acces) lockOut('Déconnecté depuis un autre appareil : reconnecte-toi.');
+});
+{ let w = null; try { w = sessionStorage.getItem(P + 'out'); sessionStorage.removeItem(P + 'out'); } catch { } if (w) setTimeout(() => toast(w), 600); }
 sync();

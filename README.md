@@ -137,6 +137,8 @@ Un automate GitHub Actions du dépôt privé (`.github/workflows/cerveau.yml`) t
 
 En cas de nouveau jeton GitHub, réactiver le login (ou recréer le lien).
 
+**Déconnexion.** Si GitHub refuse le jeton (supprimé ou expiré), l'appli efface de l'appareil le jeton, les clés et les notes déjà envoyées, puis affiche la connexion. Réglages → « Déconnecter tous les autres appareils » republie `acces.json` : à leur prochaine ouverture, les autres appareils voient le changement et font de même. Cela ne révoque pas le jeton : pour le couper vraiment, le supprimer sur GitHub.
+
 ## Sécurité de l'affichage
 
 - Une règle CSP (dans `index.html`) n'autorise que les scripts de l'appli, interdit le code dans les attributs et limite les connexions à api.github.com et api.anthropic.com.
