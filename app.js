@@ -61,14 +61,15 @@ const cfg = Object.assign({ owner: 'AdrienFeuilloy', repo: 'phant-studio-data', 
 const saveCfg = () => write('config', cfg);
 const ghReady = () => !!(cfg.owner && cfg.repo && cfg.token);
 /* Accès retiré (jeton refusé, ou login changé depuis un autre appareil) : on efface de cet appareil
-   le jeton, les clés et les notes déjà sur GitHub. Seules les notes pas encore envoyées restent. */
+   le jeton, les clés et les notes déjà sur GitHub. Les notes pas encore envoyées sont mises de côté, invisibles,
+   et reviennent (puis partent sur GitHub) à la prochaine connexion. */
 let freshLogin = false; // jeton venant d'être déchiffré au login : s'il est refusé, on ne recharge pas (sinon boucle)
 function lockOut(why) {
-  for (const p of Object.keys(notes)) if (!notes[p].dirty) delete notes[p];
+  write('gardees', { ...read('gardees', {}), ...Object.fromEntries(Object.entries(notes).filter(([, n]) => n.dirty)) }); notes = {};
   Object.assign(meta, { head: null, tree: null, treeSha: null, files: {} }); persist();
   for (const k of ['token', 'calKey', 'aiKey', 'acces']) delete cfg[k]; saveCfg();
-  try { localStorage.removeItem(P + 'chat'); sessionStorage.clear(); sessionStorage.setItem(P + 'out', why); } catch { }
-  location.replace(location.pathname);
+  try { for (const k of ['chat', 'ext']) localStorage.removeItem(P + k); sessionStorage.clear(); sessionStorage.setItem(P + 'out', why); } catch { }
+  idbDo('media', 'readwrite', o => o.clear()).catch(() => { }).finally(() => location.replace(location.pathname)); // photos en cache ; celles à envoyer restent dans « pending »
 }
 function applyTheme() {
   const dark = cfg.theme === 'dark' || (cfg.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -771,7 +772,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.11.1</p>
+      <p class="foot">Cerveau · v2.11.2</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -1901,6 +1902,7 @@ async function openLogin(blob) {
       const changed = d.o !== cfg.owner || d.r !== cfg.repo || (d.d || '') !== cfg.root;
       Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: await fetchAcces() || '' }); saveCfg(); freshLogin = true;
       if (changed) { notes = {}; Object.assign(meta, { head: null, tree: null, treeSha: null, last: 0, deleted: {}, seeded: false }); persist(); }
+      const g = read('gardees'); if (g) { Object.assign(notes, g); localStorage.removeItem(P + 'gardees'); persist(); }
       if (location.hash) history.replaceState(null, '', location.pathname); vibrate(); toast('Connecté ✓');
       closeLayer(() => { render(); sync(); });
     } catch { m.textContent = '✗ Identifiant ou mot de passe incorrect'; btn.disabled = false; }
