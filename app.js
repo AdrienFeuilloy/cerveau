@@ -62,6 +62,7 @@ const saveCfg = () => write('config', cfg);
 const ghReady = () => !!(cfg.owner && cfg.repo && cfg.token);
 /* Accès retiré (jeton refusé, ou login changé depuis un autre appareil) : on efface de cet appareil
    le jeton, les clés et les notes déjà sur GitHub. Seules les notes pas encore envoyées restent. */
+let freshLogin = false; // jeton venant d'être déchiffré au login : s'il est refusé, on ne recharge pas (sinon boucle)
 function lockOut(why) {
   for (const p of Object.keys(notes)) if (!notes[p].dirty) delete notes[p];
   Object.assign(meta, { head: null, tree: null, treeSha: null, files: {} }); persist();
@@ -367,12 +368,14 @@ async function sync() {
       meta.head = nc.sha; meta.tree = remote; meta.treeSha = tree.sha;
       break;
     }
-    meta.last = now(); persist();
+    meta.last = now(); persist(); freshLogin = false;
     paint(meta.dirty ? 'pending' : 'ok');
     if (meta.dirty) again = true;
     if (conflicts.length) toast(`« ${conflicts[0]} » a changé sur deux appareils : les deux versions sont gardées.`);
     render();
-  } catch (e) { if (e.status === 401) return lockOut('Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.'); console.error(e); persist(); paint('err', e.message); toast('Synchro GitHub : ' + e.message); render(); }
+  } catch (e) {
+    if (e.status === 401 && freshLogin) { freshLogin = false; cfg.token = ''; saveCfg(); paint('err', e.message); toast('Le jeton enregistré dans ton login a été supprimé sur GitHub : colle un nouveau jeton ici, Enregistrer, puis « Activer le login ».'); return settings(); }
+    if (e.status === 401) return lockOut('Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.'); console.error(e); persist(); paint('err', e.message); toast('Synchro GitHub : ' + e.message); render(); }
   finally { busy = false; if (again) { again = false; schedule(400); } }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (meta.dirty) { clearTimeout(timer); sync(); } });
@@ -768,7 +771,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.11.0</p>
+      <p class="foot">Cerveau · v2.11.1</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -1896,7 +1899,7 @@ async function openLogin(blob) {
       const all = d64(blob), key = await loginKey($('#lgI', pan).value, $('#lgP', pan).value, all.slice(0, 16));
       const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28))));
       const changed = d.o !== cfg.owner || d.r !== cfg.repo || (d.d || '') !== cfg.root;
-      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: await fetchAcces() || '' }); saveCfg();
+      Object.assign(cfg, { owner: d.o, repo: d.r, branch: d.b || 'main', root: d.d || '', token: d.k, ...(d.c ? { calKey: d.c } : {}), acces: await fetchAcces() || '' }); saveCfg(); freshLogin = true;
       if (changed) { notes = {}; Object.assign(meta, { head: null, tree: null, treeSha: null, last: 0, deleted: {}, seeded: false }); persist(); }
       if (location.hash) history.replaceState(null, '', location.pathname); vibrate(); toast('Connecté ✓');
       closeLayer(() => { render(); sync(); });
