@@ -305,6 +305,32 @@ async function initEmptyRepo() {
   await gh('/contents/README.md', { method: 'PUT', body: { message: 'Cerveau : création du dépôt', content, branch: cfg.branch } });
 }
 let conflicts = [];
+// Fusion ligne à ligne de deux versions d'une note à partir de leur ancêtre commun : null si une même ligne a changé des deux côtés
+function merge3(base, mine, theirs) {
+  const hunks = (a, b) => { // ce qui a changé de a vers b : { s, e } lignes remplacées dans a, l lignes de b
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = []; let i = 0, j = 0, h = null;
+    const flush = () => { if (h) out.push(h); h = null; };
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) { flush(); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { h = h || { s: i, e: i, l: [] }; h.l.push(b[j++]); }
+      else { h = h || { s: i, e: i, l: [] }; h.e = ++i; }
+    }
+    flush(); return out;
+  };
+  const B = base.split('\n'), A = hunks(B, mine.split('\n')), T = hunks(B, theirs.split('\n')), all = [...A];
+  for (const t of T) {
+    const same = A.find(a => a.s === t.s && a.e === t.e && a.l.join('\n') === t.l.join('\n'));
+    if (same) continue;
+    if (A.some(a => (a.s < t.e && t.s < a.e) || (a.s === t.s && (a.s === a.e || t.s === t.e)))) return null;
+    all.push(t);
+  }
+  all.sort((x, y) => x.s - y.s || (x.e - x.s) - (y.e - y.s));
+  const out = []; let k = 0;
+  for (const h of all) { out.push(...B.slice(k, h.s), ...h.l); k = h.e; }
+  return out.concat(B.slice(k)).join('\n');
+}
 async function pull(remote) {
   const need = [];
   for (const [p, sha] of Object.entries(remote)) {
@@ -318,7 +344,12 @@ async function pull(remote) {
     if (!n) { notes[p] = { text: t, sha, dirty: false, v: 0, at: 0 }; continue; }
     if (!n.dirty) { n.text = t; n.sha = sha; continue; }
     if (n.text === t) { n.sha = sha; n.dirty = false; continue; }
-    // Modifiée des deux côtés : on garde les deux versions, rien n'est perdu
+    // Modifiée des deux côtés : on fusionne si les changements ne touchent pas les mêmes lignes
+    if (n.sha) try {
+      const j = await gh(`/git/blobs/${n.sha}`), m = merge3(j.encoding === 'base64' ? b64d(j.content) : j.content, n.text, t);
+      if (m !== null) { n.text = m; n.sha = sha; n.v++; n.at = now(); continue; }
+    } catch (e) { /* ancienne version introuvable : on garde les deux versions */ }
+    // Sinon on garde les deux versions, rien n'est perdu
     n.sha = sha;
     const cp = uniquePath(folderOf(p), `${titleOf(p)} (autre appareil ${frDate(today(), { day: 'numeric', month: 'short' })})`);
     notes[cp] = { text: t, sha: null, dirty: true, v: 1, at: now() };
@@ -772,7 +803,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.11.3</p>
+      <p class="foot">Cerveau · v2.12.0</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>

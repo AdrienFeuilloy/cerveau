@@ -31,7 +31,7 @@ Jeton : GitHub → Settings → Developer settings → Personal access tokens �
 
 - À l'ouverture, au retour sur l'appli, quelques secondes après chaque modification.
 - Un commit par lot de modifications (API Git de GitHub) : l'historique permet de revenir en arrière.
-- Si une même note est modifiée sur deux appareils, les deux versions sont gardées.
+- Si une même note est modifiée sur deux appareils, les changements sont fusionnés. Si la même ligne a changé des deux côtés, les deux versions sont gardées (copie « autre appareil »).
 - Hors ligne, tout fonctionne ; les modifications partent au retour du réseau.
 
 ## Capturer depuis le téléphone
