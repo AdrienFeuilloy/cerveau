@@ -805,7 +805,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.13.0</p>
+      <p class="foot">Cerveau · v2.14.0</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -1409,7 +1409,7 @@ function openNote(path) {
     ${x.ask && x.fm.consigne ? `<div class="askbox"><span>◆ Consigne pour l’assistant</span>${esc(x.fm.consigne)}</div>` : ''}
     <div class="doc scan" id="nMd">${md(x.body, offset) || '<p class="empty">Note vide. Touche le crayon pour écrire.</p>'}</div>
     ${back.length ? lbl('Mentionnée dans') + `<div class="list">${back.map(noteRow).join('')}</div>` : ''}
-    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? '<button class="btn line" id="nTk">✓ En faire une tâche</button>' : ''}<button class="btn line" id="nMv">Déplacer</button>${isTip(x) ? '<button class="btn line" id="nTip">🏷️ Tags</button>' : !isProj && !['domaine', 'fil'].includes(x.kind) ? '<button class="btn line" id="nTip">💡 Trucs et astuces</button>' : ''}${cfg.aiKey ? '<button class="btn line askbtn" id="nChat">💬 En discuter avec l’IA</button>' : ''}<button class="btn line askbtn" id="nAsk">◆ ${x.ask ? 'Consigne' : 'Confier à l’assistant'}</button>
+    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? '<button class="btn line" id="nTk">✓ En faire une tâche</button>' : ''}<button class="btn line" id="nMv">Déplacer</button>${isTip(x) ? '<button class="btn line" id="nTip">🏷️ Tags</button>' : !isProj && !['domaine', 'fil'].includes(x.kind) ? '<button class="btn line" id="nTip">💡 Trucs et astuces</button>' : ''}${cfg.aiKey ? '<button class="btn line askbtn" id="nChat">💬 En discuter avec l’IA</button><button class="btn line askbtn" id="nGrill">❓ Me questionner</button>' : ''}<button class="btn line askbtn" id="nAsk">◆ ${x.ask ? 'Consigne' : 'Confier à l’assistant'}</button>
       ${isProj && x.fm.statut !== 'terminé' ? '<button class="btn line" id="nEnd">Projet terminé</button>' : ''}
       ${x.kind === 'archive' ? '<button class="btn line" id="nUn">Sortir des archives</button>' : x.kind !== 'boite' && !isProj ? '<button class="btn line" id="nArc">Archiver</button>' : ''}
       <button class="btn bad" id="nDel">Supprimer</button></div>
@@ -1431,6 +1431,7 @@ function openNote(path) {
   on('#nTk', () => toTaskSheet(path));
   on('#nAsk', () => askSheet(path));
   on('#nChat', () => chat('', path));
+  on('#nGrill', () => chat(`Questionne-moi sur « ${x.title} » pour éprouver ce qu’il y a dedans : une seule question à la fois, avec ta réponse conseillée, et ne passe à la suivante qu’après ma réponse. Quand plus aucun point n’est flou, propose de ranger le résumé de mes réponses dans ma Boîte.`, path));
   on('#nEnd', () => { setFm(path, { statut: 'terminé', fini: today() }); const np = moveNote(path, uniquePath(dirOf('archive'), x.title)); vibrate(); toast('Bravo ! Projet rangé dans les archives'); render(); openNote(np); });
   on('#nTip', () => tipSheet(path));
   on('#nArc', () => { const np = moveNote(path, uniquePath(dirOf('archive'), x.title)); toast('Archivé'); render(); openNote(np); });
