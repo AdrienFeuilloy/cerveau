@@ -13,6 +13,7 @@ Les notes ne sont **pas** dans ce dépôt : ce sont de simples fichiers Markdown
 | `1-Projets/` | Objectifs avec une fin (`type: projet`, `statut`, `echeance`) |
 | `2-Domaines/` | Ce qui dure : Perso, Salarié, PhantStudio… |
 | `3-Ressources/` | À garder pour plus tard (sous-dossiers libres) |
+| `3-Ressources/Astuces/` | Trucs et astuces : bouton 💡 sur une note (avec tags, ex. `tags: [Typographie]`), section repliable dans Notes, rangée par tag |
 | `4-Archives/` | Projets finis, notes qui ne servent plus |
 | `Journal/` | Une note par jour (`AAAA-MM-JJ.md`) |
 

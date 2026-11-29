@@ -93,6 +93,8 @@ const KIND = id => KINDS.find(k => k.id === id);
 const SPHERES = [{ id: 'Perso', v: '--perso' }, { id: 'Salarié', v: '--salarie' }, { id: 'PhantStudio', v: '--phant' }];
 const sc = s => { const x = SPHERES.find(y => y.id === s); return x ? `var(${x.v})` : 'var(--mut)'; };
 const STATUTS = [['actif', 'En cours'], ['en pause', 'En pause'], ['terminé', 'Terminés']];
+const TIPS = '3-Ressources/Astuces', isTip = x => x.path.startsWith(R() + TIPS + '/'); // Trucs et astuces : un sous-dossier des ressources
+const tagsOf = x => [].concat(x.fm.tags || []).map(t => String(t).replace(/^#/, '').trim()).filter(Boolean);
 const PROJ_BODY = '## Objectif\n\n\n## Tâches\n- [ ] \n\n## Notes\n';
 const TASK = /^(\s*)[-*+] \[([ xX])\] ?(.*)$/;
 
@@ -803,7 +805,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.12.0</p>
+      <p class="foot">Cerveau · v2.13.0</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -959,20 +961,23 @@ function oldProjects() {
 /* ---------- Notes (PARA) ---------- */
 // Ce que montre l'écran Notes : notes à garder, journal et archives (les compteurs comptent exactement ça)
 function notesOf(I) {
-  const keep = I.idx.filter(x => inS(x) && (x.kind === 'ressource' || x.kind === 'autre')).sort((a, b) => b.stamp - a.stamp);
+  const all = I.idx.filter(x => inS(x) && (x.kind === 'ressource' || x.kind === 'autre')).sort((a, b) => b.stamp - a.stamp);
+  const keep = all.filter(x => !isTip(x)), T = all.filter(isTip);
   const J = I.idx.filter(x => x.kind === 'journal').sort((a, b) => b.title.localeCompare(a.title));
   const A = I.idx.filter(x => x.kind === 'archive' && inS(x)).sort((a, b) => b.stamp - a.stamp);
-  return { keep, J, A, n: keep.length + J.length + A.length };
+  return { keep, T, J, A, n: all.length + J.length + A.length };
 }
 function vNotes(I) {
-  const { keep, J, A } = notesOf(I);
+  const { keep, T, J, A } = notesOf(I);
   let h = domsHTML() + hudm(`Carnet ▸ <b>${z3(keep.length)}</b> notes à garder`, meta.last ? `Màj ${new Date(meta.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Local') + `<label class="search">${ico('search')}<input id="nq" value="${esc(nq)}" placeholder="Chercher partout (notes, projets, tâches)…"></label>`;
   if (nq.trim()) { const X = hits(nq).filter(x => x.kind !== 'fil'); return h + `<div class="list">${X.length ? X.map(noteRow).join('') : '<p class="empty">Rien trouvé.</p>'}</div>`; }
   h += `<p class="hint notes-hint">Ce que tu veux <b>garder</b> : idées, recettes, liens, infos. Ce qui est à <b>faire</b> vit dans « À faire ».</p>`;
   h += `<div class="list">${keep.length ? keep.map(noteRow).join('') : `<p class="empty">${sphere ? 'Aucune note ici.' : 'Aucune note pour l’instant.'}</p>`}</div>`;
   UI.open ||= {};
   const fold = (k, label, X) => X.length ? `<details class="para" data-k="${k}" ${UI.open[k] ? 'open' : ''}><summary><span class="n">${k === 'journal' ? 'J' : '4'}</span><b>${label}</b><span class="c">${X.length}</span></summary><div class="list">${X.map(noteRow).join('')}</div></details>` : '';
-  h += `<div style="margin-top:18px">${fold('journal', 'Journal', J)}${fold('archive', 'Archives', A)}</div>`;
+  const tags = [...new Set(T.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b, 'fr')), none = T.filter(x => !tagsOf(x).length);
+  const tipsHTML = T.length ? `<details class="para" data-k="astuce" ${UI.open.astuce ? 'open' : ''}><summary><span class="n">💡</span><b>Trucs et astuces</b><span class="c">${T.length}</span></summary>${tags.map(t => lbl('#' + t) + `<div class="list">${T.filter(x => tagsOf(x).includes(t)).map(noteRow).join('')}</div>`).join('')}${none.length ? (tags.length ? lbl('Sans tag') : '') + `<div class="list">${none.map(noteRow).join('')}</div>` : ''}</details>` : '';
+  h += `<div style="margin-top:18px">${tipsHTML}${fold('journal', 'Journal', J)}${fold('archive', 'Archives', A)}</div>`;
   return h + `<div class="btns"><button class="btn line" data-act="newnote">＋ Nouvelle note</button></div>`;
 }
 function hits(q) {
@@ -1404,7 +1409,7 @@ function openNote(path) {
     ${x.ask && x.fm.consigne ? `<div class="askbox"><span>◆ Consigne pour l’assistant</span>${esc(x.fm.consigne)}</div>` : ''}
     <div class="doc scan" id="nMd">${md(x.body, offset) || '<p class="empty">Note vide. Touche le crayon pour écrire.</p>'}</div>
     ${back.length ? lbl('Mentionnée dans') + `<div class="list">${back.map(noteRow).join('')}</div>` : ''}
-    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? '<button class="btn line" id="nTk">✓ En faire une tâche</button>' : ''}<button class="btn line" id="nMv">Déplacer</button>${cfg.aiKey ? '<button class="btn line askbtn" id="nChat">💬 En discuter avec l’IA</button>' : ''}<button class="btn line askbtn" id="nAsk">◆ ${x.ask ? 'Consigne' : 'Confier à l’assistant'}</button>
+    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? '<button class="btn line" id="nTk">✓ En faire une tâche</button>' : ''}<button class="btn line" id="nMv">Déplacer</button>${isTip(x) ? '<button class="btn line" id="nTip">🏷️ Tags</button>' : !isProj && !['domaine', 'fil'].includes(x.kind) ? '<button class="btn line" id="nTip">💡 Trucs et astuces</button>' : ''}${cfg.aiKey ? '<button class="btn line askbtn" id="nChat">💬 En discuter avec l’IA</button>' : ''}<button class="btn line askbtn" id="nAsk">◆ ${x.ask ? 'Consigne' : 'Confier à l’assistant'}</button>
       ${isProj && x.fm.statut !== 'terminé' ? '<button class="btn line" id="nEnd">Projet terminé</button>' : ''}
       ${x.kind === 'archive' ? '<button class="btn line" id="nUn">Sortir des archives</button>' : x.kind !== 'boite' && !isProj ? '<button class="btn line" id="nArc">Archiver</button>' : ''}
       <button class="btn bad" id="nDel">Supprimer</button></div>
@@ -1427,6 +1432,7 @@ function openNote(path) {
   on('#nAsk', () => askSheet(path));
   on('#nChat', () => chat('', path));
   on('#nEnd', () => { setFm(path, { statut: 'terminé', fini: today() }); const np = moveNote(path, uniquePath(dirOf('archive'), x.title)); vibrate(); toast('Bravo ! Projet rangé dans les archives'); render(); openNote(np); });
+  on('#nTip', () => tipSheet(path));
   on('#nArc', () => { const np = moveNote(path, uniquePath(dirOf('archive'), x.title)); toast('Archivé'); render(); openNote(np); });
   on('#nUn', () => { const k = x.fm.type === 'projet' ? 'projet' : x.fm.type === 'domaine' ? 'domaine' : 'ressource'; if (k === 'projet') setFm(path, { statut: 'actif', fini: undefined }); const np = moveNote(path, uniquePath(dirOf(k), x.title)); toast('Sorti des archives'); render(); openNote(np); });
   on('#nDel', () => { if (!confirm(`Supprimer « ${x.title} » ? (l'historique GitHub en garde une copie)`)) return; deleteNote(path); closeLayer(() => render()); render(); toast('Supprimée'); });
@@ -1581,6 +1587,24 @@ function scanDoc(el) {
     else { el.classList.remove('digi'); blocks.forEach(b => b.classList.remove('std')); line.animate([{ opacity: 1 }, { opacity: 0 }], 300).onfinish = () => line.remove(); }
   };
   requestAnimationFrame(tick);
+}
+
+/* ---------- Trucs et astuces : ranger la note avec un ou plusieurs tags (#Typographie…) ---------- */
+function tipSheet(path) {
+  const x = info(path), mine = tagsOf(x), I = buildIndex();
+  const known = [...new Set([...I.idx.filter(isTip).flatMap(tagsOf), ...mine])].sort((a, b) => a.localeCompare(b, 'fr'));
+  const pan = layer(isTip(x) ? 'Tags' : 'Trucs et astuces', `<p class="hint" style="margin-top:0">« ${esc(x.title)} »</p>
+    ${known.length ? `<span class="sub">Tags</span><div class="chips" id="tK">${known.map(t => `<button type="button" class="chip ${mine.includes(t) ? 'on' : ''}" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
+    <div class="fld" style="margin-top:12px"><label for="tNew">Nouveau tag (facultatif)</label><input id="tNew" placeholder="Ex. Typographie, Couleurs…"></div>
+    <button class="btn block" id="tOk">${isTip(x) ? 'Enregistrer' : 'Ranger'}</button>`);
+  $('#tK', pan)?.addEventListener('click', e => e.target.closest('[data-v]')?.classList.toggle('on'));
+  $('#tOk', pan).onclick = () => {
+    const add = $('#tNew', pan).value.split(/[,#]/).map(t => cleanTitle(t).replace(/\s+/g, '-')).filter(Boolean);
+    const tags = [...new Set([...$$('#tK [data-v].on', pan).map(b => b.dataset.v), ...add])];
+    setFm(path, { tags });
+    const np = isTip(x) ? path : moveNote(path, uniquePath(R() + TIPS, x.title));
+    toast(isTip(x) ? 'Tags enregistrés' : 'Rangée dans Trucs et astuces'); render(); openNote(np);
+  };
 }
 
 /* ---------- Déplacer ---------- */
