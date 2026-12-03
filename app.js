@@ -56,7 +56,7 @@ const ICON = {
 const ico = (n, size) => `<svg class="i" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- Réglages (sur cet appareil) ---------- */
-const cfg = Object.assign({ owner: 'AdrienFeuilloy', repo: 'phant-studio-data', branch: 'main', token: '', root: 'Cerveau', theme: 'auto' }, read('config', {}) || {});
+const cfg = Object.assign({ owner: 'AdrienFeuilloy', repo: 'donnees-privees', branch: 'main', token: '', root: 'Cerveau', theme: 'auto' }, read('config', {}) || {});
 // Connexion propre à Cerveau : rien n'est lu ni écrit dans le stockage des autres applis du même domaine.
 const saveCfg = () => write('config', cfg);
 const ghReady = () => !!(cfg.owner && cfg.repo && cfg.token);
