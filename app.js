@@ -262,8 +262,8 @@ function hydrate(root) {
    JSON_VIOLETTE.json : menu de la semaine · data.json : projets PhantStudio · JSON_AGENDA.json : agenda (titres chiffrés)
    Seul le strict nécessaire est gardé sur l'appareil (pas d'adresses, pas de montants). */
 const EXT_FILES = ['JSON_VIOLETTE.json', 'data.json', 'JSON_AGENDA.json'];
-const VIOLETTE_URL = 'https://adrienfeuilloy.github.io/Violette-app/violette.html', PHANT_URL = 'https://adrienfeuilloy.github.io/phant-studio-app/';
-const HUB = 'https://adrienfeuilloy.github.io/Violette-app/';
+const VIOLETTE_URL = 'https://adrienfeuilloy.github.io/gestion-hub/violette.html', PHANT_URL = 'https://adrienfeuilloy.github.io/phant-studio-app/';
+const HUB = 'https://adrienfeuilloy.github.io/gestion-hub/';
 const APPS = [['Hub Gestion quotidien', '🏠', HUB], ['Suivi Phant', '🎨', PHANT_URL], ['Accueil Phant', '🖌️', 'https://adrienfeuilloy.github.io/phant-studio-app/accueil/'], ['Site PhantStudio', '🌐', 'https://adrienfeuilloy.github.io/Phant-site/'], ['Ponctuel', '🧩', 'https://adrienfeuilloy.github.io/ponctuel/']];
 let ext = read('ext', {}) || {};
 function slimExt(f, d) {
