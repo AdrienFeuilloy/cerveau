@@ -1916,7 +1916,7 @@ async function loginKey(id, pw, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(id.trim().toLowerCase() + '|' + pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-const APP_REPO = 'AdrienFeuilloy/cerveau', ACCES = 'acces.json';
+const APP_REPO = 'AdrienFeuilloy/cerveau-app', ACCES = 'acces.json';
 async function makeLoginBlob(id, pw, withCal) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const data = { o: cfg.owner, r: cfg.repo, b: cfg.branch, d: cfg.root, k: cfg.token, ...(withCal && cfg.calKey ? { c: cfg.calKey } : {}) };
