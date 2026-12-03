@@ -26,7 +26,7 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const plural = (n, s, p = s + 's') => `${n} ${n > 1 ? p : s}`;
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const dueLabel = iso => { const n = daysTo(iso); return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n === -1 ? 'hier' : n < 0 ? `retard ${-n} j` : n < 7 ? new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }) : frDate(iso, { day: 'numeric', month: 'short' }); };
-const plain = s => String(s || '').replace(/\s*🆔\s*[\w-]+/gu, '').replace(/⏰\s*\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/gu, '').replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, '📷').replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[📅✅]\s*\d{4}-\d{2}-\d{2}/gu, '').replace(/[*`]/g, '').replace(/\s+/g, ' ').trim();
+const plain = s => String(s || '').replace(/==([^=\n]+)==/g, '$1').replace(/\s*🆔\s*[\w-]+/gu, '').replace(/⏰\s*\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/gu, '').replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, '📷').replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[📅✅]\s*\d{4}-\d{2}-\d{2}/gu, '').replace(/[*`]/g, '').replace(/\s+/g, ' ').trim();
 const cleanTitle = s => String(s || '').replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/^[.\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80).trim();
 function ping(el) {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2 + 'px', y = r.top + r.height / 2 + 'px';
@@ -52,6 +52,16 @@ const ICON = {
   net: '<circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17.5" r="2.5"/><path d="M7.2 8.7 10.6 15.4M16.9 7.7 13.3 15.3M8 6.8l8-.6"/>',
   review: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',
   chat: '<path d="M5 5.5h14a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-7l-4.5 3.5V17H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z"/><path d="M9 11.2h.01M12 11.2h.01M15 11.2h.01"/>',
+  home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>',
+  palette: '<path d="M12 4a8 8 0 1 0 0 16c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.5-1-2.6 0-.9.7-1.5 1.7-1.5H16a4 4 0 0 0 4-4C20 6.9 16.4 4 12 4z"/><circle cx="8" cy="11" r=".8"/><circle cx="11" cy="7.8" r=".8"/><circle cx="15" cy="8.5" r=".8"/>',
+  brush: '<path d="M20 4 11 13"/><path d="M9.5 12.5c-2.2 0-3.5 1.6-3.5 3.5 0 1.1-.6 2-2 2.5 3.5 1.5 8 .5 8-4a2 2 0 0 0-2.5-2z"/>',
+  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.3 3.5 5 3.5 8s-1 5.7-3.5 8c-2.5-2.3-3.5-5-3.5-8S9.5 6.3 12 4z"/>',
+  puzzle: '<path d="M10 5a2 2 0 1 1 4 0v1h3.5a.5.5 0 0 1 .5.5V10h-1a2 2 0 1 0 0 4h1v3.5a.5.5 0 0 1-.5.5H14v-1a2 2 0 1 0-4 0v1H6.5a.5.5 0 0 1-.5-.5V14h1a2 2 0 1 0 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/>',
+  tool: '<path d="M14.5 6a4 4 0 0 0 4.7 5.2l-7.8 7.8a2 2 0 0 1-2.8-2.8l7.8-7.8A4 4 0 0 0 14.5 6z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
+  help: '<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 16.5h.01"/>',
 };
 const ico = (n, size) => `<svg class="i" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -264,7 +274,7 @@ function hydrate(root) {
 const EXT_FILES = ['JSON_VIOLETTE.json', 'data.json', 'JSON_AGENDA.json'];
 const VIOLETTE_URL = 'https://adrienfeuilloy.github.io/gestion-hub/violette.html', PHANT_URL = 'https://adrienfeuilloy.github.io/phant-suivi/';
 const HUB = 'https://adrienfeuilloy.github.io/gestion-hub/';
-const APPS = [['Hub Gestion quotidien', '🏠', HUB], ['Suivi Phant', '🎨', PHANT_URL], ['Accueil Phant', '🖌️', 'https://adrienfeuilloy.github.io/phant-suivi/accueil/'], ['Site PhantStudio', '🌐', 'https://adrienfeuilloy.github.io/site-phantstudio/'], ['Ponctuel', '🧩', 'https://adrienfeuilloy.github.io/ponctuel/']];
+const APPS = [['Hub Gestion quotidien', 'home', HUB, 'Hub'], ['Suivi Phant', 'palette', PHANT_URL, 'Suivi'], ['Accueil Phant', 'brush', 'https://adrienfeuilloy.github.io/phant-suivi/accueil/', 'Accueil'], ['Site PhantStudio', 'globe', 'https://adrienfeuilloy.github.io/site-phantstudio/', 'Site'], ['Ponctuel', 'puzzle', 'https://adrienfeuilloy.github.io/ponctuel/', 'Ponctuel']];
 let ext = read('ext', {}) || {};
 function slimExt(f, d) {
   if (f === 'JSON_VIOLETTE.json') return { plans: d.weeklyMealPlans || {}, meals: d.settings?.meals || {} };
@@ -365,7 +375,7 @@ function paint(s, err = '') {
   sstate = s; serr = err;
   const txt = { local: 'Sur cet appareil', pending: 'En attente', busy: 'Synchro…', ok: 'À jour', err: 'Erreur' }[s];
   $$('[data-sync]').forEach(el => { el.className = 'sync ' + s; el.title = err || txt + (meta.last ? ' · ' + new Date(meta.last).toLocaleString('fr-FR') : ''); });
-  $$('[data-synct]').forEach(el => el.textContent = err ? 'Erreur de synchro' : txt);
+  $$('[data-synct]').forEach(el => el.textContent = err ? (err === 'Hors ligne' ? err : 'Erreur de synchro') : txt);
 }
 function schedule(ms = 1500) { clearTimeout(timer); if (!ghReady()) return paint('local'); paint('pending'); timer = setTimeout(sync, ms); }
 async function sync() {
@@ -409,7 +419,7 @@ async function sync() {
     render();
   } catch (e) {
     if (e.status === 401 && freshLogin) { freshLogin = false; cfg.token = ''; saveCfg(); paint('err', e.message); toast('Le jeton enregistré dans ton login a été supprimé sur GitHub : colle un nouveau jeton ici, Enregistrer, puis « Activer le login ».'); return settings(); }
-    if (e.status === 401) return lockOut('Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.'); console.error(e); persist(); paint('err', e.message); toast('Synchro GitHub : ' + e.message); render(); }
+    if (e.status === 401) return lockOut('Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.'); console.error(e); persist(); const off = e instanceof TypeError; paint('err', off ? 'Hors ligne' : e.message); toast(off ? 'Hors ligne : tes notes sont gardées et partiront au retour du réseau.' : 'Synchro GitHub : ' + e.message); render(); }
   finally { busy = false; if (again) { again = false; schedule(400); } }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (meta.dirty) { clearTimeout(timer); sync(); } });
@@ -578,11 +588,11 @@ function md(src, offset = 0) {
 /* ==========================================================
    Calques (page de note / feuille de formulaire) et toast
    ========================================================== */
-let ov = null, ovClose = null, afterBack = null;
+let ov = null, ovClose = null, afterBack = null, opener = null;
 function layer(title, html, { page = false, onClose, actions = '' } = {}) {
   if (!ov) {
     ov = document.createElement('div'); ov.className = 'ov'; ov.hidden = true;
-    ov.innerHTML = `<div class="pan" role="dialog" aria-modal="true"><div class="ph"><button class="ib" data-close>${ico('x')}</button><h2></h2><div class="pa" style="display:flex;gap:2px"></div></div><div class="pb"></div></div>`;
+    ov.innerHTML = `<div class="pan" role="dialog" aria-modal="true" aria-labelledby="ovT" tabindex="-1"><div class="ph"><button class="ib" data-close>${ico('x')}</button><h2 id="ovT"></h2><div class="pa" style="display:flex;gap:2px"></div></div><div class="pb"></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeLayer(); });
     addEventListener('popstate', () => { if (!ov.hidden) doClose(); const f = afterBack; afterBack = null; f?.(); });
@@ -590,15 +600,15 @@ function layer(title, html, { page = false, onClose, actions = '' } = {}) {
   const was = !ov.hidden;
   if (was && ovClose) { const f = ovClose; ovClose = null; f(); }
   ov.classList.toggle('page', page);
-  $('[data-close]', ov).innerHTML = ico(page ? 'back' : 'x');
+  $('[data-close]', ov).innerHTML = ico(page ? 'back' : 'x'); $('[data-close]', ov).setAttribute('aria-label', page ? 'Retour' : 'Fermer');
   $('h2', ov).textContent = title;
   $('.pa', ov).innerHTML = actions;
   const b = $('.pb', ov); b.innerHTML = html; b.scrollTop = 0; hydrate(b);
   ovClose = onClose || null;
-  if (!was) { ov.hidden = false; document.body.style.overflow = 'hidden'; history.pushState({ ov: 1 }, ''); }
+  if (!was) { opener = document.activeElement; ov.hidden = false; $('.app').inert = true; document.body.style.overflow = 'hidden'; history.pushState({ ov: 1 }, ''); $('.pan', ov).focus({ preventScroll: true }); }
   return $('.pan', ov);
 }
-function doClose() { ov.hidden = true; document.body.style.overflow = ''; $('.pb', ov).innerHTML = ''; const f = ovClose; ovClose = null; f?.(); }
+function doClose() { ov.hidden = true; $('.app').inert = false; document.body.style.overflow = ''; $('.pb', ov).innerHTML = ''; const f = ovClose, o = opener; ovClose = null; opener = null; f?.(); if (o?.isConnected) o.focus({ preventScroll: true }); }
 function closeLayer(then) {
   if (!ov || ov.hidden) { then?.(); return; }
   if (history.state?.ov) { afterBack = then || null; history.back(); } else { doClose(); then?.(); }
@@ -606,7 +616,7 @@ function closeLayer(then) {
 addEventListener('keydown', e => { if (e.key === 'Escape' && ov && !ov.hidden) closeLayer(); });
 let toastEl, toastT;
 function toast(msg) {
-  if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+  if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
   toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
@@ -740,7 +750,7 @@ function vAgenda(I) {
   if (ext['JSON_AGENDA.json'] && !cfg.calKey) h += `<div class="btns"><button class="btn line" data-act="calkey">Saisir la clé de l’agenda</button></div>`;
   return h;
 }
-// « Récap day » : popup HUD condensée, qui s'allume à l'ouverture
+// « Récap du jour » : popup HUD condensée, qui s'allume à l'ouverture
 function recapDay() {
   const I = buildIndex(), d = today(), now = new Date().toTimeString().slice(0, 5), E = calEvents().filter(e => evOn(e, d)).sort(evSort);
   const T = I.tasks.filter(t => !t.done && t.due && t.due <= d && inS2(t)).sort((a, b) => a.due.localeCompare(b.due)), late = T.filter(t => t.due < d).length;
@@ -804,8 +814,8 @@ function shell() {
         <div class="acts"><button class="ib" data-act="chat" aria-label="Discuter avec l’IA" title="Discuter avec l’IA">${ico('chat')}</button><button class="ib net-b" data-act="reseau" aria-label="Vue réseau" title="Vue réseau">${ico('net')}</button><button class="ib" data-act="sync" aria-label="Synchroniser"><span data-sync class="sync"></span></button><button class="ib" data-act="search" aria-label="Aller à une note">${ico('search')}</button><button class="ib" data-act="settings" aria-label="Réglages">${ico('set')}</button></div>
       </header>
       <div id="view"></div>
-      <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${e}</a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">🛠️</a></nav>
-      <p class="foot">Cerveau · v2.14.0</p>
+      <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u, s]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${ico(e)}<span>${s}</span></a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">${ico('tool')}<span>Session</span></a></nav>
+      <p class="foot">Cerveau · v2.14.1</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>
@@ -824,7 +834,7 @@ function render() {
   $('#ttl').textContent = view === 'today' ? (new Date().getHours() < 18 && new Date().getHours() >= 5 ? 'Bonjour.' : 'Bonsoir.') : VIEWS[view];
   const bdg = $('#bdg'); bdg.hidden = !I.box.length; bdg.textContent = I.box.length;
   const counts = { boite: I.box.length || '', afaire: I.tasks.filter(t => !t.done && t.due && t.due <= today() && inS2(t)).length || '', notes: notesOf(I).n };
-  $$('[data-count]').forEach(el => el.textContent = counts[el.dataset.count] ?? '');
+  $$('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count] ?? ''; el.parentElement.setAttribute('aria-label', VIEWS[el.dataset.count] + (el.textContent ? ', ' + el.textContent : '')); });
   $('#sideDoms').innerHTML = [['', 'Tout'], ...SPHERES.map(s => [s.id, s.id])].map(([k, l]) => `<button class="nav ${sphere === k ? 'on' : ''}" data-sph="${esc(k)}">${k ? dot(k) : '<span class="dot" style="--c:var(--ink)"></span>'}${esc(l)}</button>`).join('');
   $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   const html = { today: vToday, agenda: vAgenda, afaire: vAFaire, notes: vNotes, boite: vBoite }[view](I, late), vw = $('#view');
@@ -899,7 +909,7 @@ function vToday(I, lateAll) {
   let h = domsHTML() + hud + `<p class="lead${typingDone ? '' : ' wait'}"><span class="pr">›</span>${lead}</p>`;
   h += todayPills(); // Violette, PhantStudio
   h += agendaHTML(); // rendez-vous du jour
-  h += `<div class="btns"><button class="btn line" data-act="recap">${ico('review', 16)} Récap day</button></div>`;
+  h += `<div class="btns"><button class="btn line" data-act="recap">${ico('review', 16)} Récap du jour</button></div>`;
   const next = T.filter(t => t.due > today()).sort((a, b) => a.due.localeCompare(b.due))[0];
   h += lbl(`À faire aujourd’hui${late.length + tod.length ? ' · ' + (late.length + tod.length) : ''}`, 'Tout voir', 'taches') + (late.length || tod.length
     ? `<div class="list">${[...late, ...tod].slice(0, 6).map(t => taskRow(t)).join('')}</div>${late.length + tod.length > 6 ? `<button class="morebtn" data-go="taches">+ ${late.length + tod.length - 6} autres</button>` : ''}`
@@ -976,7 +986,7 @@ function vNotes(I) {
   UI.open ||= {};
   const fold = (k, label, X) => X.length ? `<details class="para" data-k="${k}" ${UI.open[k] ? 'open' : ''}><summary><span class="n">${k === 'journal' ? 'J' : '4'}</span><b>${label}</b><span class="c">${X.length}</span></summary><div class="list">${X.map(noteRow).join('')}</div></details>` : '';
   const tags = [...new Set(T.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b, 'fr')), none = T.filter(x => !tagsOf(x).length);
-  const tipsHTML = T.length ? `<details class="para" data-k="astuce" ${UI.open.astuce ? 'open' : ''}><summary><span class="n">💡</span><b>Trucs et astuces</b><span class="c">${T.length}</span></summary>${tags.map(t => lbl('#' + t) + `<div class="list">${T.filter(x => tagsOf(x).includes(t)).map(noteRow).join('')}</div>`).join('')}${none.length ? (tags.length ? lbl('Sans tag') : '') + `<div class="list">${none.map(noteRow).join('')}</div>` : ''}</details>` : '';
+  const tipsHTML = T.length ? `<details class="para" data-k="astuce" ${UI.open.astuce ? 'open' : ''}><summary><span class="n">${ico('bulb', 16)}</span><b>Trucs et astuces</b><span class="c">${T.length}</span></summary>${tags.map(t => lbl('#' + t) + `<div class="list">${T.filter(x => tagsOf(x).includes(t)).map(noteRow).join('')}</div>`).join('')}${none.length ? (tags.length ? lbl('Sans tag') : '') + `<div class="list">${none.map(noteRow).join('')}</div>` : ''}</details>` : '';
   h += `<div style="margin-top:18px">${tipsHTML}${fold('journal', 'Journal', J)}${fold('archive', 'Archives', A)}</div>`;
   return h + `<div class="btns"><button class="btn line" data-act="newnote">＋ Nouvelle note</button></div>`;
 }
@@ -1252,8 +1262,7 @@ function capture(pre = {}) {
   const pan = layer('Capturer', `
     <div class="capw"><textarea class="big" id="capT" placeholder="Une idée, une tâche, un lien…">${esc(pre.text || '')}</textarea><span class="tag"><i class="wv"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Écoute</span></div>
     <div class="thumbs" id="capI"></div>
-    <div class="chips" id="capK"><button type="button" class="chip ${task ? '' : 'on'}" data-v="note">Note</button><button type="button" class="chip ${task ? 'on' : ''}" data-v="tache">Tâche</button></div>
-    <div class="chips" style="margin-top:6px"><button type="button" class="chip" id="capP">📷 Photo</button></div>
+    <div class="chiprow"><div class="chips" id="capK"><button type="button" class="chip ${task ? '' : 'on'}" data-v="note">Note</button><button type="button" class="chip ${task ? 'on' : ''}" data-v="tache">Tâche</button></div><div class="chips"><button type="button" class="chip" id="capP">${ico('camera', 16)} Photo</button></div></div>
     <label class="askchk"><input type="checkbox" id="capA" ${pre.ask ? 'checked' : ''}> ◆ Pour l’assistant <small>la note est la consigne</small></label>
     <div id="capD" ${task ? '' : 'hidden'}><span class="sub" style="margin-top:8px">Échéance</span>${dueChips('capDue', pre.due || '')}</div>
     <span class="sub" style="margin-top:10px">Domaine</span>${domChips('capS', pre.dom ?? sphere)}
@@ -1409,10 +1418,10 @@ function openNote(path) {
     ${x.ask && x.fm.consigne ? `<div class="askbox"><span>◆ Consigne pour l’assistant</span>${esc(x.fm.consigne)}</div>` : ''}
     <div class="doc scan" id="nMd">${md(x.body, offset) || '<p class="empty">Note vide. Touche le crayon pour écrire.</p>'}</div>
     ${back.length ? lbl('Mentionnée dans') + `<div class="list">${back.map(noteRow).join('')}</div>` : ''}
-    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? '<button class="btn line" id="nTk">✓ En faire une tâche</button>' : ''}<button class="btn line" id="nMv">Déplacer</button>${isTip(x) ? '<button class="btn line" id="nTip">🏷️ Tags</button>' : !isProj && !['domaine', 'fil'].includes(x.kind) ? '<button class="btn line" id="nTip">💡 Trucs et astuces</button>' : ''}${cfg.aiKey ? '<button class="btn line askbtn" id="nChat">💬 En discuter avec l’IA</button><button class="btn line askbtn" id="nGrill">❓ Me questionner</button>' : ''}<button class="btn line askbtn" id="nAsk">◆ ${x.ask ? 'Consigne' : 'Confier à l’assistant'}</button>
+    <div class="btns" style="margin-top:26px">${x.kind === 'boite' ? '<button class="btn" id="nCl">Trier</button>' : ''}${['ressource', 'autre', 'boite', 'journal'].includes(x.kind) ? `<button class="btn line" id="nTk" title="En faire une tâche">${ico('task', 16)} Tâche</button>` : ''}<button class="btn line" id="nMv">Déplacer</button>${isTip(x) ? `<button class="btn line" id="nTip">${ico('tag', 16)} Tags</button>` : !isProj && !['domaine', 'fil'].includes(x.kind) ? `<button class="btn line" id="nTip" title="Trucs et astuces">${ico('bulb', 16)} Astuce</button>` : ''}${cfg.aiKey ? `<button class="btn line askbtn" id="nChat">${ico('chat', 16)} Discuter avec l’IA</button><button class="btn line askbtn" id="nGrill">${ico('help', 16)} Me questionner</button>` : ''}<button class="btn line askbtn" id="nAsk" title="Confier à l’assistant">◆ ${x.ask ? 'Consigne' : 'À l’assistant'}</button>
       ${isProj && x.fm.statut !== 'terminé' ? '<button class="btn line" id="nEnd">Projet terminé</button>' : ''}
-      ${x.kind === 'archive' ? '<button class="btn line" id="nUn">Sortir des archives</button>' : x.kind !== 'boite' && !isProj ? '<button class="btn line" id="nArc">Archiver</button>' : ''}
-      <button class="btn bad" id="nDel">Supprimer</button></div>
+      ${x.kind === 'archive' ? '<button class="btn line" id="nUn">Sortir des archives</button>' : x.kind !== 'boite' && !isProj ? '<button class="btn line" id="nArc">Archiver</button>' : ''}</div>
+    <div class="btns" style="margin-top:30px"><button class="btn bad" id="nDel">Supprimer</button></div>
     <p class="path">${esc(path)}</p>`, { page: true, actions: `<button class="ib" id="nEd" aria-label="Modifier">${ico('edit')}</button>` });
   scanDoc($('#nMd', pan));
   const redraw = () => { const y = info(path); $('#nMd', pan).innerHTML = md(y.body, notes[path].text.split('\n').length - y.body.split('\n').length); hydrate($('#nMd', pan)); render(); };
@@ -1477,7 +1486,7 @@ function openThread(path, line, raw) {
     ${tx?.ask ? `<div class="askbox"><span>◆ En attente de l’assistant</span>${esc(tx.fm.consigne || 'Réponse au dernier message')}</div>` : ''}
     <div class="msgs" id="thM">${intro.trim() ? `<div class="doc">${md(intro.trim())}</div>` : ''}${msgs.map(msgHTML).join('') || '<p class="empty">Aucun message. Lance le fil : une idée, une question, une piste…</p>'}</div>
     <div class="composer"><div class="capw"><textarea class="big" id="thT" rows="3" placeholder="Écris dans le fil…" style="min-height:90px;font-size:17px"></textarea><span class="tag"><i class="wv"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Écoute</span></div>
-      <div class="thumbs" id="thI"></div><div class="chips" style="margin-top:6px"><button type="button" class="chip" id="thP">📷 Photo</button></div>
+      <div class="thumbs" id="thI"></div><div class="chips" style="margin-top:6px"><button type="button" class="chip" id="thP">${ico('camera', 16)} Photo</button></div>
       <label class="askchk"><input type="checkbox" id="thA"> ◆ Demander à l’assistant <small>réponse ou questionnaire dans le fil</small></label>
       <div class="btns">${cfg.aiKey ? '<button class="btn line askbtn" id="thAI">◆ Réponse de l’IA</button>' : ''}<button class="btn" id="thOk">Envoyer</button></div></div>`, { page: true });
   hydrate($('#thM', pan));
@@ -2025,35 +2034,37 @@ function settings(focus) {
   const pan = layer('Réglages', `
     <span class="sub">Apparence</span>
     <div class="chips" id="sTh">${[['auto', 'Comme le téléphone'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button type="button" class="chip ${cfg.theme === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</div>
-    <span class="sub" style="margin-top:16px">Dépôt GitHub privé des notes</span>
+    <details class="sdet" open><summary>Connexion</summary>
+    <span class="sub" style="margin-top:6px">Dépôt GitHub privé des notes</span>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${f('sO', 'Propriétaire', cfg.owner, 'autocapitalize="off"')}${f('sR', 'Dépôt', cfg.repo, 'autocapitalize="off"')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${f('sB', 'Branche', cfg.branch, 'autocapitalize="off"')}${f('sD', 'Dossier (facultatif)', cfg.root, 'autocapitalize="off" placeholder="racine"')}</div>
     ${f('sK', 'Jeton (Contents : lecture et écriture)', cfg.token, 'type="password" autocomplete="off"')}
     <span class="sub" style="margin-top:6px">Connexion sur un autre appareil</span>
     <p class="hint" style="margin-top:0">Plus besoin de recopier le jeton : un identifiant et un mot de passe suffisent.</p>
     <div class="btns" style="margin:-2px 0 14px"><button type="button" class="btn line" data-act="loginsetup">Activer le login</button><button type="button" class="btn sm line" data-act="loginlink">ou un lien</button></div>
-    <span class="sub" style="margin-top:16px">Agenda Google</span>
+    </details><details class="sdet"><summary>Agenda Google</summary>
     ${f('sC', 'Clé de l’agenda (reste sur cet appareil)', cfg.calKey || '', 'type="password" autocomplete="off" placeholder="la même que CAL_KEY dans GitHub"')}
     <button type="button" class="btn sm line" data-act="calguide" style="margin:-6px 0 12px">Comment relier mon agenda ?</button>
-    <span class="sub" style="margin-top:6px">Discuter avec l’IA</span>
+    </details><details class="sdet"><summary>Discuter avec l’IA</summary>
     ${f('sA', 'Clé API Claude (reste sur cet appareil)', cfg.aiKey || '', 'type="password" autocomplete="off" placeholder="sk-ant-…"')}
     <div class="fld"><label for="sAM">Modèle</label><select id="sAM">${Object.entries(AI_MODELS).map(([k, m]) => `<option value="${k}" ${aiModel() === k ? 'selected' : ''}>${m.n}</option>`).join('')}</select></div>
     <p class="hint" style="margin:-6px 0 14px">Clé à créer sur console.anthropic.com → API Keys. Fixe-y un plafond de dépense mensuel.</p>
-    <span class="sub" style="margin-top:6px">Session de travail</span>
+    </details><details class="sdet"><summary>Session de travail</summary>
     ${f('sW', 'Lien ouvert par 🛠️ en bas de page (reste sur cet appareil)', cfg.work || '', 'type="url" autocapitalize="off" placeholder="https://…"')}
-    <span class="sub" style="margin-top:6px">Notifications</span>
+    </details><details class="sdet"><summary>Notifications</summary>
     <p class="hint" style="margin-top:0">Résumé du matin vers 7 h 45, même appli fermée. L’automate passe 4 fois par jour : un rappel ⏰ n’arrive que s’il tombe près d’un passage.</p>
     <div class="btns" style="margin:-2px 0 6px"><button type="button" class="btn line" id="sKeys">1 · Créer la clé (une fois)</button><button type="button" class="btn line" id="sPush">${UI.push ? '✓ 2 · Activées · réactiver' : '2 · Activer sur cet appareil'}</button></div><div id="sKeyBox" style="margin-bottom:14px"></div>
+    </details>
     <p class="hint" id="sMsg">Le jeton reste sur cet appareil. Tes notes sont de simples fichiers Markdown : tu peux aussi les ouvrir sur GitHub ou dans Obsidian.</p>
     <div class="btns"><button class="btn line" id="sTest">Tester</button><button class="btn" id="sOk">Enregistrer</button></div>
-    <span class="sub" style="margin-top:22px">Avancé</span>
-    <div class="btns" style="margin-top:4px"><button class="btn line" id="sReload">Tout recharger depuis GitHub</button><button class="btn bad" id="sOut">Se déconnecter de cet appareil</button><button type="button" class="btn bad line" data-act="logoutall">Déconnecter tous les autres appareils</button></div>`);
+    <details class="sdet"><summary>Avancé</summary>
+    <div class="btns" style="margin-top:4px"><button class="btn line" id="sReload">Tout recharger depuis GitHub</button><button class="btn bad" id="sOut">Se déconnecter de cet appareil</button><button type="button" class="btn bad line" data-act="logoutall">Déconnecter tous les autres appareils</button></div></details>`);
   const getTh = chipGroup(pan, 'sTh');
   $('#sPush', pan).onclick = () => enablePush(t => { $('#sMsg', pan).textContent = t; toast(t); });
   $('#sKeys', pan).onclick = () => makePushKeys($('#sKeyBox', pan)).catch(e => toast('✗ ' + e.message));
-  if (focus === 'work') setTimeout(() => { $('#sW', pan).scrollIntoView({ block: 'center' }); $('#sW', pan).focus(); }, 200);
-  if (focus === 'ai') setTimeout(() => { $('#sA', pan).scrollIntoView({ block: 'center' }); $('#sA', pan).focus(); }, 200);
-  if (focus === 'cal') setTimeout(() => { $('#sC', pan).scrollIntoView({ block: 'center' }); $('#sC', pan).focus(); }, 200);
+  if (focus === 'work') setTimeout(() => { $('#sW', pan).closest('details').open = true; $('#sW', pan).scrollIntoView({ block: 'center' }); $('#sW', pan).focus(); }, 200);
+  if (focus === 'ai') setTimeout(() => { $('#sA', pan).closest('details').open = true; $('#sA', pan).scrollIntoView({ block: 'center' }); $('#sA', pan).focus(); }, 200);
+  if (focus === 'cal') setTimeout(() => { $('#sC', pan).closest('details').open = true; $('#sC', pan).scrollIntoView({ block: 'center' }); $('#sC', pan).focus(); }, 200);
   const val = id => $('#' + id, pan).value.trim();
   const collect = () => {
     const changedRepo = val('sO') !== cfg.owner || val('sR') !== cfg.repo || (val('sB') || 'main') !== cfg.branch || val('sD') !== cfg.root;
