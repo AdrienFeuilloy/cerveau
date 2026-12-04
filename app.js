@@ -770,14 +770,14 @@ function recapDay() {
   const hm = s => s.slice(11, 16).replace(':', 'h'), ttl = e => calPlain[e.id] || '🔒 titre chiffré';
   const nxt = E.find(e => !e.ad && e.s.slice(11, 16) >= now);
   const tw = travailDuJour(d), nb = joursAvantBain(d);
-  const bain = nb === 0 ? 'Bain de Violette aujourd’hui' : `Bain de Violette ${nb === 1 ? 'demain' : 'dans ' + nb + ' jours'} (${frDate(addDays(d, nb), { weekday: 'long', day: 'numeric', month: 'long' })})`;
+  const bain = nb === 0 ? 'Bain de Violette aujourd’hui' : `Bain de Violette : ${nb === 1 ? 'demain' : frDate(addDays(d, nb), { weekday: 'long', day: 'numeric', month: 'long' })}`;
   const gauge = (n, l, hot) => `<span class="rc-g${hot && n ? ' hot' : ''}"><b>${String(n).padStart(2, '0')}</b>${l}</span>`;
   const row = (a, b, cls = '') => `<li class="${cls}"><i>${a}</i><span>${esc(b)}</span></li>`;
   const html = `<div class="rc-in brk" role="dialog" aria-modal="true" aria-label="Récap du jour">
     <div class="rc-top">${ring()}<span class="rc-t">RÉCAP // ${esc(frDate(d, { weekday: 'short', day: '2-digit', month: '2-digit' }).toUpperCase())}</span><button class="rc-x" aria-label="Fermer">${ico('x')}</button></div>
     <div class="rc-gs">${gauge(E.length, 'RDV')}${gauge(T.length, 'À faire')}${gauge(late, 'Retard', true)}${gauge(P.length, 'Projets 7j')}</div>
     ${nxt ? `<p class="rc-next">▸ Prochain : <b>${esc(ttl(nxt))}</b> à ${hm(nxt.s)}</p>` : ''}
-    <ul class="rc-l">${tw ? row('TRAV.', tw.off ? 'Jour off' : `${tw[0]} → pause midi ${tw[1]}`) : ''}${row('BAIN', bain)}</ul>
+    <ul class="rc-l">${tw ? row('TRAV.', tw.off ? 'Jour off' : `${tw[0]} → pause midi ${tw[1]}`, 'wrap') : ''}${row('BAIN', bain, 'wrap')}</ul>
     ${E.length ? `<ul class="rc-l">${E.map(e => row(e.ad ? 'JOUR' : hm(e.s), ttl(e), !e.ad && (e.e || e.s).slice(11, 16) < now ? 'past' : '')).join('')}</ul>` : '<p class="rc-e">Aucun rendez-vous</p>'}
     ${T.length ? `<ul class="rc-l">${T.slice(0, 4).map(t => row(t.due < d ? '⚠' : '□', plain(t.text), t.due < d ? 'bad' : '')).join('')}${T.length > 4 ? `<li class="more"><i></i><span>+ ${T.length - 4} autres</span></li>` : ''}</ul>` : ''}
     ${P.length ? `<ul class="rc-l">${P.map(p => row(frDate(p.fm.echeance, { day: '2-digit', month: '2-digit' }), '📁 ' + p.title)).join('')}</ul>` : ''}
@@ -830,7 +830,7 @@ function shell() {
       </header>
       <div id="view"></div>
       <nav class="apps" aria-label="Mes applis">${APPS.map(([n, e, u, s]) => `<a href="${u}" target="_blank" rel="noopener" title="${n}" aria-label="${n}">${ico(e)}<span>${s}</span></a>`).join('')}<a href="#" data-act="work" title="Lancer ma session de travail" aria-label="Lancer ma session de travail">${ico('tool')}<span>Session</span></a></nav>
-      <p class="foot">Cerveau · v2.15.0</p>
+      <p class="foot">Cerveau · v2.15.1</p>
     </div></main>
     <nav class="tabs">
       <button data-view="today">${ico('today')}Aujourd’hui</button><button data-view="agenda">${ico('cal')}Agenda</button><button data-view="afaire">${ico('task')}À faire</button>

@@ -613,7 +613,7 @@ html[data-theme="light"] .sp-glow{animation-name:spglowl}
 .rc-l li:nth-child(2){animation-delay:.05s}.rc-l li:nth-child(3){animation-delay:.1s}.rc-l li:nth-child(4){animation-delay:.15s}.rc-l li:nth-child(n+5){animation-delay:.2s}
 .rc-l i{font-style:normal;flex:none;width:44px;color:var(--hud)}
 .rc-l span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rc-l .past{opacity:.45}.rc-l .bad i{color:var(--bad)}.rc-l .more{color:var(--mut)}
+.rc-l .wrap span{overflow:visible;white-space:normal}.rc-l .past{opacity:.45}.rc-l .bad i{color:var(--bad)}.rc-l .more{color:var(--mut)}
 .rc-e{margin:0 0 8px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){.rc,.rc-in,.rc-g,.rc-l li,.rc-scan::after{animation:none}}
 /* Agenda familial (2e adresse iCal) : liseré et étiquette */
